@@ -1,5 +1,4 @@
 """Local synthetic-data workbench."""
-from pathlib import Path
 from urllib.parse import unquote
 import secrets
 
@@ -12,7 +11,9 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from app.import_store import BillStore, MAX_BYTES
 
-ROOT = Path(__file__).resolve().parent.parent
+from app.paths import resource_root, database_path
+
+ROOT = resource_root()
 
 
 class CaseInput(BaseModel):
@@ -114,7 +115,11 @@ def create_app(db_path):
     return app
 
 
-app = create_app(ROOT / "data" / "okhe.sqlite3")
+app = create_app(database_path())
+
+def run():
+    uvicorn.run(app, host="127.0.0.1", port=8000, reload=False, access_log=False)
+
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8000, reload=False)
+    run()

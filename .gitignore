@@ -36,3 +36,8 @@ Thumbs.db
 !/tests/fixtures/
 !/tests/fixtures/*.csv
 !/tests/fixtures/*.xlsx
+
+/build/
+/dist/
+/.venv-build/
+*.spec

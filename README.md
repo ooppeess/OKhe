@@ -4,7 +4,11 @@ Windows 单机、内网、完全离线的资金账单分析工具。
 
 当前状态：开发测试版，已编写网页案件管理、历史财付通 TSV 导入及前100条流水预览。仅限合成数据，未经实机验收。原版本保存在 main，基线提交 47009aa8695bf1ff6f90f80d70b1233ac0059f79。
 
-## 离线准备（尚未完成 Windows 实机验收）
+## 交付目标：Windows x64 免安装版
+
+最终用户不需单独安装 Python。构建人员在获准的 Windows 开发电脑运行 build_portable.bat，获得 dist/OKhe 完整文件夹；当前尚未构建或验收 EXE。详见 PORTABLE.md。以下源码运行说明仅适用于开发人员。
+
+## 源码开发环境（尚未完成 Windows 实机验收）
 
 建议 Python 3.11 或 3.12。由获授权人员在合规环境准备适配目标 Windows/Python/CPU 的依赖 wheel 包，经审批后复制到本机 wheelhouse/。目标电脑不联网，不在线安装依赖。当前 requirements.txt 仅固定直接依赖，完整传递依赖锁定及离线包是后续验收事项。
 
