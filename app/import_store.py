@@ -68,6 +68,8 @@ class BillStore(CaseStore):
         except UnicodeError:
             raise ImportRejected("Invalid encoding") from None
         result = parse_tenpay_text(decoded, file_id)
+        if result.input_rows == 0:
+            raise ImportRejected("No transaction rows")
         if not result.ready:
             raise ImportRejected("Invalid rows: " + ", ".join(
                 str(issue.source_row) for issue in result.issues[:20]))
