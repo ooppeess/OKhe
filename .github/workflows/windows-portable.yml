@@ -1,0 +1,67 @@
+name: Windows portable synthetic validation
+on:
+  push:
+    branches: [refactor/v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install build dependencies
+        run: python -m pip install -r requirements-build.txt
+      - name: Run source tests
+        run: python -m unittest discover -s tests -v
+      - name: Build portable directory
+        run: |
+          python -m PyInstaller --noconfirm --onedir --console --name OKhe --add-data "static;static" --add-data "templates;templates" --collect-submodules uvicorn portable_entry.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory dist/OKhe/samples
+          Copy-Item tests/fixtures/synthetic_tenpay.tsv dist/OKhe/samples/
+          Copy-Item PORTABLE.md dist/OKhe/
+      - name: Smoke test executable in isolated copy
+        run: |
+          Copy-Item dist/OKhe "$env:RUNNER_TEMP/OKhe-smoke" -Recurse
+          $root = "$env:RUNNER_TEMP/OKhe-smoke"
+          $proc = Start-Process "$root/OKhe.exe" -WorkingDirectory $root -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP/okhe-out.txt" -RedirectStandardError "$env:RUNNER_TEMP/okhe-err.txt"
+          try {
+            $base = 'http://127.0.0.1:8000'
+            $ready = $false
+            for ($i=0; $i -lt 30; $i++) {
+              if ($proc.HasExited) { throw 'Executable exited early' }
+              try { $health = Invoke-RestMethod "$base/api/health" -TimeoutSec 2; if ($health.status -eq 'ok') { $ready=$true; break } } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if (-not $ready) { throw 'Executable did not start' }
+            foreach ($path in @('/', '/static/css/app.css', '/static/js/workbench.js')) {
+              if ((Invoke-WebRequest "$base$path" -UseBasicParsing).StatusCode -ne 200) { throw 'Resource unavailable' }
+            }
+            $token = (Invoke-RestMethod "$base/api/session").token
+            $headers = @{'X-OKhe-Token'=$token}
+            $id = (Invoke-RestMethod "$base/api/cases" -Method Post -Headers $headers -ContentType 'application/json' -Body '{"name":"Synthetic CI"}').id
+            $headers['X-Filename']='synthetic_tenpay.tsv'
+            $result = Invoke-RestMethod "$base/api/cases/$id/import" -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile "$root/samples/synthetic_tenpay.tsv"
+            if ($result.count -ne 3) { throw 'Wrong row count' }
+            $rows = (Invoke-RestMethod "$base/api/cases/$id/transactions").rows
+            if (($rows.amount_yuan -join ',') -ne '220.00,1.68,0.50') { throw 'Wrong amounts' }
+            if (-not (Test-Path "$root/data/okhe.sqlite3")) { throw 'Database not beside executable' }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id }
+            Get-Content "$env:RUNNER_TEMP/okhe-err.txt"
+          }
+      - name: Upload clean candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: OKhe-Windows-x64
+          path: dist/OKhe/
+          if-no-files-found: error
+          retention-days: 7
