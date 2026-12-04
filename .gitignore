@@ -1,0 +1,38 @@
+# Local and sensitive data
+/data/
+/cases/
+/temp/
+/temp_uploads/
+/uploads/
+/exports/
+/logs/
+/backups/
+/wheelhouse/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.parquet
+*.log
+*.xlsx
+*.xls
+*.csv
+*.zip
+.env
+.env.*
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+# Editors and operating systems
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+# Explicitly reviewed synthetic fixtures only
+!/tests/fixtures/
+!/tests/fixtures/*.csv
+!/tests/fixtures/*.xlsx

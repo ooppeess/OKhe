@@ -1,0 +1,3 @@
+# Phase 0 direct runtime dependencies; transitive offline lock pending.
+fastapi==0.128.2
+uvicorn==0.48.0
