@@ -1,6 +1,6 @@
 """Standard CNY transaction model; no floating-point money."""
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from enum import Enum
 import re
 
@@ -24,8 +24,10 @@ def to_fen(raw: str, unit: Unit) -> int:
     if not re.fullmatch(r"[0-9]{1,19}(?:\.[0-9]{1,2})?", value):
         raise ValueError("Invalid amount")
     try:
-        number = Decimal(value)
-        fen = number * 100 if unit is Unit.YUAN else number
+        with localcontext() as ctx:
+            ctx.prec = 32
+            number = Decimal(value)
+            fen = number * 100 if unit is Unit.YUAN else number
     except InvalidOperation as exc:
         raise ValueError("Invalid amount") from exc
     if fen != fen.to_integral_value() or fen > 2**63 - 1:

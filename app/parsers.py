@@ -30,7 +30,7 @@ class ParseResult:
 
     @property
     def ready(self) -> bool:
-        return self.input_rows > 0 and not self.issues
+        return self.input_rows > 0 and not self.issues and len(self.transactions) == self.input_rows
 
 
 def _time(value: str) -> str:
@@ -53,7 +53,10 @@ def parse_tenpay_text(text: str, source_file_id: str) -> ParseResult:
         raise ValueError("Missing source file ID")
     reader = csv.reader(io.StringIO(text.lstrip("\ufeff"), newline=""),
                         delimiter="\t", strict=True)
-    header = next(reader, None)
+    try:
+        header = next(reader, None)
+    except csv.Error:
+        raise UnsupportedFormat("Malformed tab-separated header") from None
     if header is None:
         raise UnsupportedFormat("Empty file")
     header = [column.strip() for column in header]
@@ -61,6 +64,8 @@ def parse_tenpay_text(text: str, source_file_id: str) -> ParseResult:
         raise UnsupportedFormat("Unrecognized header or amount unit")
     if any(header.count(field) != 1 for field in TENPAY_FIELDS):
         raise UnsupportedFormat("Ambiguous required columns")
+    if any(field in header for field in ("交易金额(元)", "金额(元)", "交易金额", "金额")):
+        raise UnsupportedFormat("Conflicting amount columns")
     positions = {key: header.index(key) for key in TENPAY_FIELDS}
     records, issues = [], []
     count = 0
